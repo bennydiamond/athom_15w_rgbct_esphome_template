@@ -12,7 +12,7 @@ esphome:
   name_add_mac_suffix: false
   project:
     name: Athom Technology.15W RGBCCT Bulb
-    version: '1.2'
+    version: '1.3'
   on_boot:
     priority: -10  # run after core init but before normal operation
     then:
@@ -539,36 +539,106 @@ light:
                 transition_length: 1000ms
             - delay: 2000ms
             
-      - automation:
-          name: Christmas
-          sequence:
-            - light.turn_on: # red
-                id: rgbct_light
-                brightness: 80%
-                red: 100%
-                green: 0%
-                blue: 0%
-                white: 0%
-                transition_length: 2000ms
-            - delay: 4000ms
-            - light.turn_on: # green
-                id: rgbct_light
-                brightness: 80%
-                red: 0%
-                green: 100%
-                blue: 0%
-                white: 0%
-                transition_length: 2000ms
-            - delay: 4000ms
-            - light.turn_on: # white
-                id: rgbct_light
-                brightness: 90%
-                red: 0%
-                green: 0%
-                blue: 0%
-                white: 100%
-                transition_length: 2000ms
-            - delay: 4000ms
+      - lambda:
+          name: Christmas - Red Green White
+          update_interval: 40ms
+          lambda: |-
+            static float phase = 0.0f;
+            float speed = id(animation_speed).state;
+            if (isnan(speed) || speed < 0.2f) speed = 1.0f;
+
+            const float colors[3][3] = {
+              {1.0f, 0.0f, 0.0f}, // Red
+              {0.0f, 1.0f, 0.0f}, // Green
+              {1.0f, 1.0f, 1.0f}, // Plain White
+            };
+
+            int idx = (int)phase % 3;
+            int next = (idx + 1) % 3;
+            float t = phase - (int)phase;
+
+            float r = powf(colors[idx][0] + (colors[next][0] - colors[idx][0]) * t, 0.36f);
+            float g = powf(colors[idx][1] + (colors[next][1] - colors[idx][1]) * t, 0.36f);
+            float b = powf(colors[idx][2] + (colors[next][2] - colors[idx][2]) * t, 0.36f);
+
+            auto call = id(rgbct_light).turn_on();
+            call.set_white(0.0);
+            call.set_rgb(r, g, b);
+            call.set_brightness(1.0);
+            call.set_transition_length(40);
+            call.set_publish(false);
+            call.set_save(false);
+            call.perform();
+
+            phase += speed * (3.0f / 256.0f); // 1.0x = 10.24s full cycle
+            if (phase >= 3.0f) phase -= 3.0f;
+      - lambda:
+          name: Christmas - Red Green Gold
+          update_interval: 40ms
+          lambda: |-
+            static float phase = 0.0f;
+            float speed = id(animation_speed).state;
+            if (isnan(speed) || speed < 0.2f) speed = 1.0f;
+
+            const float colors[3][3] = {
+              {1.0f, 0.0f, 0.0f},  // Red
+              {0.0f, 1.0f, 0.0f},  // Green
+              {1.0f, 0.37f, 0.0f}, // Gold-tinted Yellow
+            };
+
+            int idx = (int)phase % 3;
+            int next = (idx + 1) % 3;
+            float t = phase - (int)phase;
+
+            float r = powf(colors[idx][0] + (colors[next][0] - colors[idx][0]) * t, 0.36f);
+            float g = powf(colors[idx][1] + (colors[next][1] - colors[idx][1]) * t, 0.36f);
+            float b = powf(colors[idx][2] + (colors[next][2] - colors[idx][2]) * t, 0.36f);
+
+            auto call = id(rgbct_light).turn_on();
+            call.set_white(0.0);
+            call.set_rgb(r, g, b);
+            call.set_brightness(1.0);
+            call.set_transition_length(40);
+            call.set_publish(false);
+            call.set_save(false);
+            call.perform();
+
+            phase += speed * (3.0f / 256.0f); // 1.0x = 10.24s full cycle
+            if (phase >= 3.0f) phase -= 3.0f;
+      - lambda:
+          name: Christmas - Red Gold Green White
+          update_interval: 40ms
+          lambda: |-
+            static float phase = 0.0f;
+            float speed = id(animation_speed).state;
+            if (isnan(speed) || speed < 0.2f) speed = 1.0f;
+
+            const float colors[4][3] = {
+              {1.0f, 0.0f, 0.0f},  // Red
+              {1.0f, 0.37f, 0.0f}, // Gold-tinted Yellow
+              {0.0f, 1.0f, 0.0f},  // Green
+              {1.0f, 1.0f, 1.0f},  // Plain White
+            };
+
+            int idx = (int)phase % 4;
+            int next = (idx + 1) % 4;
+            float t = phase - (int)phase;
+
+            float r = powf(colors[idx][0] + (colors[next][0] - colors[idx][0]) * t, 0.36f);
+            float g = powf(colors[idx][1] + (colors[next][1] - colors[idx][1]) * t, 0.36f);
+            float b = powf(colors[idx][2] + (colors[next][2] - colors[idx][2]) * t, 0.36f);
+
+            auto call = id(rgbct_light).turn_on();
+            call.set_white(0.0);
+            call.set_rgb(r, g, b);
+            call.set_brightness(1.0);
+            call.set_transition_length(40);
+            call.set_publish(false);
+            call.set_save(false);
+            call.perform();
+
+            phase += speed * (3.0f / 256.0f); // 1.0x = 13.65s full cycle (same per-color speed)
+            if (phase >= 4.0f) phase -= 4.0f;
 
       - automation:
           name: Saint-Jean-Baptiste
