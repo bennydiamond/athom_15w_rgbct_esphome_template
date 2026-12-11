@@ -12,7 +12,7 @@ esphome:
   name_add_mac_suffix: false
   project:
     name: Athom Technology.15W RGBCCT Bulb
-    version: '1.1'
+    version: '1.2'
   on_boot:
     priority: -10  # run after core init but before normal operation
     then:
@@ -134,6 +134,19 @@ output:
     max_power: 0.9
     zero_means_zero: true
 
+number:
+  - platform: template
+    name: "Animation Speed"
+    id: animation_speed
+    min_value: 0.2
+    max_value: 3.0
+    step: 0.1
+    initial_value: 1.0
+    restore_value: false
+    optimistic: true
+    unit_of_measurement: "x"
+    icon: mdi:speedometer
+
 light:
   - platform: rgbct
     name: "Light"
@@ -163,35 +176,40 @@ light:
           update_interval: 3s
       - lambda:
           name: Rainbow
-          update_interval: 50ms
+          update_interval: 40ms
           lambda: |-
-            static uint8_t hue = 0;
-            uint8_t pos = hue;
+            static float hue = 0.0f;
+            float speed = id(animation_speed).state;
+            if (isnan(speed) || speed < 0.2f) speed = 1.0f;
+
+            float pos = hue;
             float r = 0.0f, g = 0.0f, b = 0.0f;
 
-            if (pos < 85) {
-              r = (255 - pos * 3) / 255.0f;
-              g = (pos * 3) / 255.0f;
-            } else if (pos < 170) {
-              pos -= 85;
-              g = (255 - pos * 3) / 255.0f;
-              b = (pos * 3) / 255.0f;
+            if (pos < 85.0f) {
+              float t = pos / 85.0f;
+              r = powf(1.0f - t, 0.36f);
+              g = powf(t, 0.36f);
+            } else if (pos < 170.0f) {
+              float t = (pos - 85.0f) / 85.0f;
+              g = powf(1.0f - t, 0.36f);
+              b = powf(t, 0.36f);
             } else {
-              pos -= 170;
-              b = (255 - pos * 3) / 255.0f;
-              r = (pos * 3) / 255.0f;
+              float t = (pos - 170.0f) / 86.0f;
+              b = powf(1.0f - t, 0.36f);
+              r = powf(t, 0.36f);
             }
 
             auto call = id(rgbct_light).turn_on();
             call.set_white(0.0);
             call.set_rgb(r, g, b);
             call.set_brightness(1.0);
-            call.set_transition_length(50);
+            call.set_transition_length(40);
             call.set_publish(false);
             call.set_save(false);
             call.perform();
 
-            hue += 2; // 6.4s full rainbow (use += 1 for 12.8s)
+            hue += speed; // 1.0x = 10.24s full rainbow
+            if (hue >= 256.0f) hue -= 256.0f;
       - flicker:
           name: Flicker
           alpha: 95%
