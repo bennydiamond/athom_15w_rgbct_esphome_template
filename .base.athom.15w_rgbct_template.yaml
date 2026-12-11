@@ -161,6 +161,37 @@ light:
           name: Random Fast
           transition_length: 2s
           update_interval: 3s
+      - lambda:
+          name: Rainbow
+          update_interval: 50ms
+          lambda: |-
+            static uint8_t hue = 0;
+            uint8_t pos = hue;
+            float r = 0.0f, g = 0.0f, b = 0.0f;
+
+            if (pos < 85) {
+              r = (255 - pos * 3) / 255.0f;
+              g = (pos * 3) / 255.0f;
+            } else if (pos < 170) {
+              pos -= 85;
+              g = (255 - pos * 3) / 255.0f;
+              b = (pos * 3) / 255.0f;
+            } else {
+              pos -= 170;
+              b = (255 - pos * 3) / 255.0f;
+              r = (pos * 3) / 255.0f;
+            }
+
+            auto call = id(rgbct_light).turn_on();
+            call.set_white(0.0);
+            call.set_rgb(r, g, b);
+            call.set_brightness(1.0);
+            call.set_transition_length(50);
+            call.set_publish(false);
+            call.set_save(false);
+            call.perform();
+
+            hue += 2; // 6.4s full rainbow (use += 1 for 12.8s)
       - flicker:
           name: Flicker
           alpha: 95%
